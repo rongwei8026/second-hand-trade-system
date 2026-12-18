@@ -1,0 +1,18 @@
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# 构建产物
+backend/target/
+frontend-buyer/dist/
+frontend-seller/dist/
+
+# 依赖
+frontend-buyer/node_modules/
+frontend-seller/node_modules/
+
+# 日志与系统文件
+*.log
+.DS_Store
+Thumbs.db
