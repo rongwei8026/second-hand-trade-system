@@ -1,17 +1,21 @@
+# 生产环境配置：所有敏感信息都通过环境变量注入，不在仓库里写死服务器密码
+server:
+  port: ${SERVER_PORT:8080}
+
 spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://localhost:3306/second_hand_trade?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
-    username: root
-    password: 123456
+    url: jdbc:mysql://${DB_HOST:127.0.0.1}:${DB_PORT:3306}/${DB_NAME:second_hand_trade}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:123456}
   data:
     redis:
-      host: localhost
-      port: 6379
-      password: 123456
-      database: 0
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: "${REDIS_PASSWORD:}"
+      database: ${REDIS_DATABASE:0}
       timeout: 3000ms
 
 jwt:
-  secret: campus-second-hand-trade-system-secret-key-2026-change-me-in-prod
-  expire: 604800000
+  secret: ${JWT_SECRET:campus-second-hand-trade-system-secret-key-2026-change-me-in-prod}
+  expire: ${JWT_EXPIRE:604800000}

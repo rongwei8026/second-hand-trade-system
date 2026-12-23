@@ -20,6 +20,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -52,6 +54,7 @@ public class OrderServiceImpl implements OrderService {
         if (product.getStatus() == null || product.getStatus() != 1) {
             throw new BusinessException("商品已下架");
         }
+        // 带条件的乐观扣减：stock >= quantity 才会更新成功，从数据库层面防止超卖
         int updated = productMapper.reduceStock(product.getId(), request.getQuantity());
         if (updated == 0) {
             throw new BusinessException("库存不足");
@@ -87,27 +90,30 @@ public class OrderServiceImpl implements OrderService {
         message.setCreatedAt(LocalDateTime.now());
         messageMapper.insert(message);
 
-        push(product.getSellerId(), "new_order", "您收到一条新订单！", order.getId());
-        try {
-            stringRedisTemplate.opsForValue().increment("stats:order:total");
-        } catch (Exception e) {
-            log.warn("Redis 统计写入失败（不影响下单）: {}", e.getMessage());
-        }
+        // 事务提交后再推送 WebSocket、写 Redis 统计，避免回滚时卖家收到“假订单”
+        runAfterCommit(() -> {
+            push(product.getSellerId(), "new_order", "您收到一条新订单！", order.getId());
+            incrementOrderStat();
+        });
         return order;
     }
 
     @Override
     public List<Order> buyerList() {
-        return orderMapper.selectList(new LambdaQueryWrapper<Order>()
+        List<Order> orders = orderMapper.selectList(new LambdaQueryWrapper<Order>()
                 .eq(Order::getBuyerId, UserContext.getUserId())
                 .orderByDesc(Order::getCreatedAt));
+        fillItems(orders);
+        return orders;
     }
 
     @Override
     public List<Order> sellerList() {
-        return orderMapper.selectList(new LambdaQueryWrapper<Order>()
+        List<Order> orders = orderMapper.selectList(new LambdaQueryWrapper<Order>()
                 .eq(Order::getSellerId, UserContext.getUserId())
                 .orderByDesc(Order::getCreatedAt));
+        fillItems(orders);
+        return orders;
     }
 
     @Override
@@ -134,7 +140,67 @@ public class OrderServiceImpl implements OrderService {
         message.setCreatedAt(LocalDateTime.now());
         messageMapper.insert(message);
 
-        push(order.getBuyerId(), "shipped", "您的订单已发货！", order.getId());
+        runAfterCommit(() -> push(order.getBuyerId(), "shipped", "您的订单已发货！", order.getId()));
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void confirm(Long orderId) {
+        Order order = orderMapper.selectById(orderId);
+        if (order == null || !order.getBuyerId().equals(UserContext.getUserId())) {
+            throw new BusinessException(403, "只能操作自己的订单");
+        }
+        if (order.getStatus() != 1) {
+            throw new BusinessException("只有已发货的订单才能确认收货");
+        }
+        order.setStatus(2);
+        order.setUpdatedAt(LocalDateTime.now());
+        orderMapper.updateById(order);
+
+        Message message = new Message();
+        message.setFromUserId(order.getBuyerId());
+        message.setToUserId(order.getSellerId());
+        message.setType("completed");
+        message.setContent("买家已确认收货，订单完成！");
+        message.setOrderId(order.getId());
+        message.setIsRead(0);
+        message.setCreatedAt(LocalDateTime.now());
+        messageMapper.insert(message);
+
+        runAfterCommit(() -> push(order.getSellerId(), "completed", "买家已确认收货，订单完成！", order.getId()));
+    }
+
+    /** 给订单补上 order_item 明细，前端订单列表可以直接展示买了什么 */
+    private void fillItems(List<Order> orders) {
+        if (orders == null || orders.isEmpty()) {
+            return;
+        }
+        for (Order order : orders) {
+            order.setItems(orderItemMapper.selectList(new LambdaQueryWrapper<OrderItem>()
+                    .eq(OrderItem::getOrderId, order.getId())));
+        }
+    }
+
+    private void incrementOrderStat() {
+        try {
+            stringRedisTemplate.opsForValue().increment("stats:order:total");
+        } catch (Exception e) {
+            log.warn("Redis 统计写入失败（不影响下单）: {}", e.getMessage());
+        }
+    }
+
+    /** 当前存在事务时，把动作延迟到事务成功提交之后执行；没有事务则立即执行 */
+    private void runAfterCommit(Runnable action) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    action.run();
+                }
+            });
+        } else {
+            action.run();
+        }
     }
 
     private String generateOrderNo() {

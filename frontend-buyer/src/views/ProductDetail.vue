@@ -45,7 +45,9 @@ onMounted(load)
     </div>
     <div class="buy-bar">
       <van-stepper v-model="quantity" min="1" :max="product.stock || 1" />
-      <van-button type="danger" round @click="buy">立即购买</van-button>
+      <van-button type="danger" round :disabled="!product.stock" @click="buy">
+        {{ product.stock ? '立即购买' : '已售罄' }}
+      </van-button>
     </div>
   </div>
 </template>

@@ -10,4 +10,5 @@ public interface OrderService {
     List<Order> buyerList();
     List<Order> sellerList();
     void ship(Long orderId);
+    void confirm(Long orderId);
 }

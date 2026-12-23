@@ -41,4 +41,11 @@ public class OrderController {
         orderService.ship(orderId);
         return Result.success();
     }
+
+    @PutMapping("/confirm/{orderId}")
+    @RequireRole("buyer")
+    public Result<Void> confirm(@PathVariable Long orderId) {
+        orderService.confirm(orderId);
+        return Result.success();
+    }
 }
