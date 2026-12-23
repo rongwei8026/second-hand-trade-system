@@ -58,7 +58,7 @@ CREATE TABLE message (
     id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '消息ID',
     from_user_id BIGINT NOT NULL COMMENT '发送人用户ID',
     to_user_id BIGINT NOT NULL COMMENT '接收人用户ID',
-    type VARCHAR(30) NOT NULL COMMENT '消息类型：new_order/shipped',
+    type VARCHAR(30) NOT NULL COMMENT '消息类型：new_order新订单/shipped已发货/completed已完成',
     content VARCHAR(255) NOT NULL COMMENT '消息内容',
     order_id BIGINT DEFAULT NULL COMMENT '关联订单ID',
     is_read TINYINT NOT NULL DEFAULT 0 COMMENT '是否已读：0未读/1已读',

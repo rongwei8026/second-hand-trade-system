@@ -48,7 +48,7 @@ public class ProductServiceImpl implements ProductService {
         product.setDescription(request.getDescription());
         product.setPrice(request.getPrice());
         product.setStock(request.getStock());
-        if (StringUtils.hasText(request.getCover())) {
+        if (request.getCover() != null) {
             product.setCover(request.getCover());
         }
         if (request.getStatus() != null) {
