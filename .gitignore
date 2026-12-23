@@ -5,14 +5,19 @@
 
 # 构建产物
 backend/target/
+backend/src/main/resources/static/buyer/
+backend/src/main/resources/static/seller/
 frontend-buyer/dist/
 frontend-seller/dist/
+deploy/dist/
 
 # 依赖
 frontend-buyer/node_modules/
 frontend-seller/node_modules/
 
-# 日志与系统文件
+# 日志、备份与系统文件
 *.log
+*.log.err
+*.bak
 .DS_Store
 Thumbs.db

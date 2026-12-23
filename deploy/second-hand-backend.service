@@ -1,0 +1,18 @@
+[Unit]
+Description=Campus Second-hand Trade System Backend
+After=network.target mysql.service redis-server.service
+Wants=mysql.service redis-server.service
+
+[Service]
+Type=simple
+User=secondhand
+WorkingDirectory=/opt/second-hand/app
+EnvironmentFile=/etc/second-hand/second-hand.env
+ExecStart=/usr/bin/java -jar /opt/second-hand/app/second-hand-backend.jar --spring.profiles.active=prod
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
