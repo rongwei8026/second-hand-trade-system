@@ -97,6 +97,12 @@ sudo bash install.sh
 | 卖家 | seller | 123456 | `/seller/` |
 | 买家 | buyer | 123456 | `/buyer/` |
 
+## 远程仓库
+
+- Gitee（主仓库）：https://gitee.com/wide-receiver/second-hand-trade-system
+- GitHub（镜像）：https://github.com/rongwei8026/second-hand-trade-system
+- 分支：`main`（稳定版）、`dev`（开发分支）
+
 ## 核心业务链路
 
 ```text
